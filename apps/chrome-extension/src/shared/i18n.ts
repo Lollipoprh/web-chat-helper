@@ -295,6 +295,8 @@ const zh = {
   'providerForm.modelsDialogAdd': '添加所选（{count}）',
   'providerForm.contextWindowLabel': '上下文窗口（tokens）',
   'providerForm.contextWindowHint': '该模型的上下文窗口上限，用于侧边栏用量进度显示',
+  'providerForm.temperatureLabel': '温度',
+  'providerForm.temperatureHint': '采样温度，范围 {min}~{max}；越大越随机，越小越确定',
   'providerForm.saving': '保存中…',
   'providerForm.test': '测试连接',
   'providerForm.testing': '测试中…',
@@ -303,6 +305,7 @@ const zh = {
   'providerForm.errApiKey': '请填写 API Key',
   'providerForm.errModels': '请至少添加一个模型',
   'providerForm.errContextWindow': '请填写有效的上下文窗口（正整数）',
+  'providerForm.errTemperature': '请填写有效的温度（{min} 到 {max} 之间的数字）',
   'providerForm.errPermission': '未获得 {origin} 的访问权限，无法请求该地址',
   'providerForm.testResult': '{message} · 用时 {ms}ms',
 
@@ -740,6 +743,9 @@ const en: Record<MessageKey, string> = {
   'providerForm.contextWindowLabel': 'Context window (tokens)',
   'providerForm.contextWindowHint':
     'The model context window limit, used by the side panel usage meter',
+  'providerForm.temperatureLabel': 'Temperature',
+  'providerForm.temperatureHint':
+    'Sampling temperature, range {min}–{max}; higher is more random, lower is more deterministic',
   'providerForm.saving': 'Saving…',
   'providerForm.test': 'Test connection',
   'providerForm.testing': 'Testing…',
@@ -748,6 +754,7 @@ const en: Record<MessageKey, string> = {
   'providerForm.errApiKey': 'Enter an API Key',
   'providerForm.errModels': 'Add at least one model',
   'providerForm.errContextWindow': 'Enter a valid context window (positive integer)',
+  'providerForm.errTemperature': 'Enter a valid temperature (a number between {min} and {max})',
   'providerForm.errPermission': 'No permission for {origin}; cannot call that URL',
   'providerForm.testResult': '{message} · took {ms}ms',
 

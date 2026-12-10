@@ -2115,6 +2115,7 @@ export default function App() {
             supportsStreaming: modelConfig.supportsStreaming,
             supportsToolCalls: true,
             supportsVision: modelConfig.supportsVision,
+            temperature: modelConfig.temperature,
           },
           tools: registry,
           messages: requestMessages,
@@ -2234,6 +2235,7 @@ export default function App() {
           model: activeModel,
           messages: requestMessages,
           signal: controller.signal,
+          temperature: modelConfig.temperature,
         }
 
         const result = modelConfig.supportsStreaming

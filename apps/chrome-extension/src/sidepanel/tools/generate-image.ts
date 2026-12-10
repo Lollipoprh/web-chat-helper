@@ -206,6 +206,7 @@ export function createGenerateImageTool(
           signal: context.signal,
           // 留出 10s 余量，让供应商超时先以可读错误返回，而不是撞上工具硬超时
           timeoutMs: 110_000,
+          temperature: model.temperature,
         }
 
         const result = await createChatCompletion(request)
