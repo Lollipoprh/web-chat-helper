@@ -148,7 +148,15 @@ function isVisible(element: Element): boolean {
   return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0'
 }
 
+/**
+ * 当前消息是否来自测试模式（页面域名在用户配置的白名单内）。
+ * Service Worker 逐条消息下发，处理结束后立即复位；工具调用串行执行，不存在并发窗口。
+ */
+let testModeActive = false
+
 function isSensitiveField(element: Element): boolean {
+  // 测试模式：白名单页面允许读取和填写密码等敏感字段
+  if (testModeActive) return false
   if (!(element instanceof HTMLInputElement)) return false
   if (element.type === 'password' || element.type === 'hidden') return true
 
@@ -306,6 +314,7 @@ function readPageSnapshot(): PageSnapshot {
     elements,
     elementCount,
     elementsTruncated: elementCount > elements.length,
+    testMode: testModeActive,
     scroll: {
       y: Math.round(window.scrollY),
       height: Math.round(document.documentElement.scrollHeight),
@@ -386,10 +395,24 @@ function findElements(args: Record<string, unknown>): FindElementsResult {
     MAX_MATCHES,
   )
 
-  return {
+  const result: FindElementsResult = {
     matches: matches.slice(0, limit).map(describeElement),
     total: matches.length,
   }
+
+  // 密码框查不到时，明确指出是「被敏感规则过滤」还是「元素本身不可见」，
+  // 避免把测试模式未生效误判成页面没有该字段。
+  if (matches.length === 0) {
+    const passwordInputs = Array.from(document.querySelectorAll('input[type="password"]'))
+    if (passwordInputs.length > 0) {
+      const visible = passwordInputs.some((element) => isVisible(element))
+      result.hint = visible
+        ? '页面存在可见的密码输入框，但被敏感字段规则过滤：请开启测试模式并把当前域名加入白名单后重试。'
+        : '页面存在 input[type="password"]，但它不可见（宽高为 0、display:none 或 opacity:0），可能是自定义控件隐藏了真实输入框；fill_input 只能操作可见输入框。'
+    }
+  }
+
+  return result
 }
 
 // ---------------------------------------------------------------------------
@@ -1129,7 +1152,10 @@ async function fillInput(args: Record<string, unknown>): Promise<FillResult> {
     throw new PageToolError('execution_failed', `元素 ${ref} 当前不可见，可能已折叠或移除`)
   }
   if (isSensitiveField(element)) {
-    throw new PageToolError('invalid_args', '禁止填写密码或敏感输入框')
+    throw new PageToolError(
+      'invalid_args',
+      '禁止填写密码或敏感输入框；如需填写，请在设置中开启测试模式并把当前页面域名加入白名单',
+    )
   }
   if (isDisabled(element)) {
     throw new PageToolError('invalid_args', `元素 ${ref} 处于禁用状态，无法填写`)
@@ -1144,7 +1170,11 @@ async function fillInput(args: Record<string, unknown>): Promise<FillResult> {
     if (element.readOnly) {
       throw new PageToolError('invalid_args', `元素 ${ref} 为只读，无法填写`)
     }
-    if (element instanceof HTMLInputElement && UNSUPPORTED_INPUT_TYPES.includes(element.type)) {
+    // 测试模式额外允许密码与隐藏字段；按钮、文件等非文本类型仍然拒绝
+    const blockedTypes = testModeActive
+      ? UNSUPPORTED_INPUT_TYPES.filter((type) => type !== 'password' && type !== 'hidden')
+      : UNSUPPORTED_INPUT_TYPES
+    if (element instanceof HTMLInputElement && blockedTypes.includes(element.type)) {
       throw new PageToolError('invalid_args', `输入框类型 ${element.type} 不支持文本填写`)
     }
   } else if (kind !== 'contenteditable') {
@@ -1612,6 +1642,26 @@ const DANGEROUS_INSERT_TAGS = new Set([
   'dialog',
 ])
 
+/**
+ * 测试模式下仍然禁止插入的标签：会执行脚本或承载活动内容的容器。
+ * 其余标签（表单控件、媒体、布局等）在测试模式里全部放行。
+ */
+const TEST_MODE_BLOCKED_TAGS = new Set([
+  'script',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'applet',
+  'link',
+  'meta',
+  'base',
+  'template',
+  'svg',
+  'math',
+])
+
 const ALLOWED_INSERT_ATTRIBUTES = new Set([
   'class',
   'style',
@@ -1636,7 +1686,8 @@ const ALLOWED_INSERT_ATTRIBUTES = new Set([
 function resolveMutationTarget(ref: string): Element {
   const element = resolveElement(ref)
   const tag = element.tagName.toLowerCase()
-  if (PROTECTED_MUTATION_TAGS.has(tag)) {
+  // 测试模式允许改动根节点与脚本容器等受保护元素，便于在测试页上验证极端场景
+  if (!testModeActive && PROTECTED_MUTATION_TAGS.has(tag)) {
     throw new PageToolError('invalid_args', `不允许修改或移除 <${tag}> 元素`)
   }
   return element
@@ -1672,6 +1723,21 @@ function toKebabCase(name: string): string {
 /** 拒绝可加载外部资源或执行表达式的 CSS 值 */
 function isUnsafeCssValue(value: string): boolean {
   return /url\s*\(|expression\s*\(|@import|javascript:/i.test(value)
+}
+
+/** 值可能承载可导航/可执行地址的属性 */
+const URL_ATTRIBUTE_NAMES = new Set(['href', 'src', 'formaction', 'action', 'xlink:href'])
+
+/**
+ * 测试模式允许任意属性，但继续拦截会执行脚本的写法：
+ * on* 事件处理器、srcdoc、危险 URL 以及会执行表达式的 style。
+ */
+function isTestModeSafeAttribute(name: string, value: string): boolean {
+  if (name.startsWith('on')) return false
+  if (name === 'srcdoc') return false
+  if (name === 'style' && isUnsafeCssValue(value)) return false
+  if (URL_ATTRIBUTE_NAMES.has(name) && isUnsafeUrlValue(name, value)) return false
+  return true
 }
 
 /** 只放行 http(s)、mailto、tel、相对路径与内联图片 data URI */
@@ -1723,16 +1789,21 @@ function setElementAttribute(args: Record<string, unknown>): SetAttributeResult 
   const rawName = readString(args, 'name')
   if (!rawName) throw new PageToolError('invalid_args', '缺少参数 name')
   const attribute = rawName.toLowerCase()
-  if (!isMutableAttributeName(attribute)) {
-    throw new PageToolError(
-      'invalid_args',
-      `不允许修改属性 ${rawName}；仅支持 title、placeholder、aria-*、tabindex 和 data-*`,
-    )
-  }
   const value = readRawString(args, 'value')
   if (value === undefined) throw new PageToolError('invalid_args', '缺少参数 value')
   if (value.length > MAX_ATTRIBUTE_VALUE_CHARS) {
     throw new PageToolError('invalid_args', `value 不能超过 ${MAX_ATTRIBUTE_VALUE_CHARS} 字符`)
+  }
+
+  if (testModeActive) {
+    if (!isTestModeSafeAttribute(attribute, value)) {
+      throw new PageToolError('invalid_args', `测试模式下仍不允许写入可执行属性 ${rawName}`)
+    }
+  } else if (!isMutableAttributeName(attribute)) {
+    throw new PageToolError(
+      'invalid_args',
+      `不允许修改属性 ${rawName}；仅支持 title、placeholder、aria-*、tabindex 和 data-*`,
+    )
   }
 
   const element = resolveMutationTarget(ref)
@@ -1772,7 +1843,8 @@ function setElementStyle(args: Record<string, unknown>): SetStyleResult {
   const applied: Record<string, string> = {}
   for (const [rawProp, rawValue] of entries) {
     const prop = toKebabCase(rawProp)
-    if (!MUTABLE_STYLE_PROPERTIES.has(prop)) {
+    // 测试模式放开属性白名单，但仍拒绝 url()/expression()/@import 这类危险值
+    if (!testModeActive && !MUTABLE_STYLE_PROPERTIES.has(prop)) {
       throw new PageToolError('invalid_args', `不允许修改样式 ${rawProp}`)
     }
     const value = typeof rawValue === 'number' ? String(rawValue) : rawValue
@@ -1863,11 +1935,13 @@ function sanitizeInsertedFragment(html: string): DocumentFragment {
     if (element.getRootNode() !== root) continue
     const tag = element.tagName.toLowerCase()
 
-    if (DANGEROUS_INSERT_TAGS.has(tag)) {
+    const blockedTags = testModeActive ? TEST_MODE_BLOCKED_TAGS : DANGEROUS_INSERT_TAGS
+    if (blockedTags.has(tag)) {
       element.remove()
       continue
     }
-    if (!ALLOWED_INSERT_TAGS.has(tag)) {
+    // 测试模式放开标签白名单；非测试模式仍把未授权标签拆掉只保留子节点
+    if (!testModeActive && !ALLOWED_INSERT_TAGS.has(tag)) {
       const parent = element.parentNode
       if (!parent) continue
       let child = element.firstChild
@@ -1881,6 +1955,12 @@ function sanitizeInsertedFragment(html: string): DocumentFragment {
 
     for (const attribute of Array.from(element.attributes)) {
       const name = attribute.name.toLowerCase()
+      if (testModeActive) {
+        if (!isTestModeSafeAttribute(name, attribute.value)) {
+          element.removeAttribute(attribute.name)
+        }
+        continue
+      }
       const allowed =
         ALLOWED_INSERT_ATTRIBUTES.has(name) ||
         name.startsWith('aria-') ||
@@ -1926,7 +2006,7 @@ function insertElement(args: Record<string, unknown>): InsertElementResult {
 
   const anchor = resolveElement(ref)
   const anchorTag = anchor.tagName.toLowerCase()
-  if (PROTECTED_INSERT_ANCHORS.has(anchorTag)) {
+  if (!testModeActive && PROTECTED_INSERT_ANCHORS.has(anchorTag)) {
     throw new PageToolError('invalid_args', `不允许向 <${anchorTag}> 插入内容`)
   }
 
@@ -2039,7 +2119,7 @@ const globalScope = globalThis as GlobalWithInstallFlag
 
 // 同一文档内可能因重试或扩展更新被重复注入：
 // 版本号变化时移除旧监听器再注册新的，页面无需刷新即可获得新能力
-const CONTENT_SCRIPT_VERSION = 3
+const CONTENT_SCRIPT_VERSION = 4
 if (globalScope.__webChatHelperContentVersion !== CONTENT_SCRIPT_VERSION) {
   globalScope.__webChatHelperContentVersion = CONTENT_SCRIPT_VERSION
   if (globalScope.__webChatHelperContentListener) {
@@ -2062,18 +2142,24 @@ if (globalScope.__webChatHelperContentVersion !== CONTENT_SCRIPT_VERSION) {
     const payload = message.payload
     const rawArgs = isPlainObject(payload) ? payload.args : undefined
     const args = isPlainObject(rawArgs) ? rawArgs : {}
+    testModeActive = isPlainObject(payload) && payload.testMode === true
 
-    void Promise.resolve(handler(args)).then(
-      (data) => sendResponse({ ok: true, data }),
-      (error: unknown) =>
-        sendResponse({
-          ok: false,
-          error: {
-            code: error instanceof PageToolError ? error.code : 'execution_failed',
-            message: error instanceof Error ? error.message : String(error),
-          },
-        }),
-    )
+    void Promise.resolve()
+      .then(() => handler(args))
+      .then(
+        (data) => sendResponse({ ok: true, data }),
+        (error: unknown) =>
+          sendResponse({
+            ok: false,
+            error: {
+              code: error instanceof PageToolError ? error.code : 'execution_failed',
+              message: error instanceof Error ? error.message : String(error),
+            },
+          }),
+      )
+      .finally(() => {
+        testModeActive = false
+      })
 
     // 异步响应
     return true

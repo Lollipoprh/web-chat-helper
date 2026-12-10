@@ -116,6 +116,7 @@ import {
   loadNetworkCaptureEnabled,
   loadProviders,
   loadSkipConfirm,
+  isTestModeActiveForUrl,
   resolveImageGenerationTarget,
   resolveImageRecognitionTarget,
   resolveInitialModel,
@@ -2107,6 +2108,9 @@ export default function App() {
         if (recognizeImageTool) registry.register(recognizeImageTool)
         if (generateImageTool) registry.register(generateImageTool)
 
+        // 本次任务是否已经提示过「测试模式自动执行」，避免每次工具调用都刷横幅
+        let testModeAutoNotified = false
+
         const result = await runAgentLoop({
           chat: {
             chatCompletionsUrl: endpoint.endpoint.chatCompletionsUrl,
@@ -2125,7 +2129,28 @@ export default function App() {
           signal: controller.signal,
           onTextDelta: appendDelta,
           onToolEvent: upsertToolEvent,
-          onConfirmationRequest: (request) => {
+          onConfirmationRequest: async (request) => {
+            // 测试模式：白名单页面上的副作用动作全部自动执行，不再打扰用户。
+            // 文件写权限必须由真实点击触发，这类请求仍然走确认流程。
+            if (!request.requiresFileWritePermission) {
+              let tabUrl = activeTabRef.current?.url
+              const confirmTabId = request.tabId ?? boundTabId
+              if (confirmTabId !== undefined) {
+                try {
+                  const current = await chrome.tabs.get(confirmTabId)
+                  if (current.url) tabUrl = current.url
+                } catch {
+                  // 标签页已关闭时回退到发送时记录的地址
+                }
+              }
+              if (await isTestModeActiveForUrl(tabUrl)) {
+                if (!testModeAutoNotified) {
+                  testModeAutoNotified = true
+                  setBanner(tRef.current('sidepanel.testModeAuto'))
+                }
+                return true
+              }
+            }
             // 全局自动执行只覆盖普通副作用；forceConfirm（文档覆盖）必须让用户当场选择
             if (skipConfirmRef.current && !request.forceConfirm) return Promise.resolve(true)
             return new Promise<ConfirmationResult>((resolve, reject) => {

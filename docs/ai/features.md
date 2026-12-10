@@ -71,6 +71,15 @@ Use these product terms to find files and symbols. Line numbers belong in the ge
 - Message images: `apps/chrome-extension/src/shared/message-image.ts` (`MessageImage`), `session-images.ts` (`persistMessageImages`, `enforceSessionImageLimit`), `image-pipeline.ts` (`prepareImageFile`, `prepareImageDataUrl`). Uploads / pastes / drops enter a draft strip in the composer, are normalized to ≤1568px and ≤2MB with a 240px WebP thumbnail, and `SessionMessageRecord.images` keeps only the thumbnail while the original lives in the session-scoped media store. Past the per-session image cap (or 96MB) the oldest original and thumbnail are deleted and the message entry becomes `missing`, rendered and sent as `[name.ext]`. Assistant replies render both data-URL images and `https` links (`MessageImages`, Markdown image syntax); remote images are never downloaded or persisted.
 - Message transport: `apps/chrome-extension/src/shared/browser-transport.ts`
 
+## Test mode (allowlisted sites only)
+
+- Config: `TEST_MODE_KEY` in `apps/chrome-extension/src/shared/storage.ts` (`TestModeConfig`, `loadTestMode`, `saveTestMode`, `isTestModeActiveForUrl`)
+- Domain matching: `apps/chrome-extension/src/shared/test-mode.ts` (`normalizeHostPattern`, `isHostAllowed`) — hostname only, optional port, `*.example.com` matches the base domain plus subdomains
+- Settings UI: `apps/chrome-extension/src/options/TestModePanel.tsx` (toggle + allowlist editor; enabling asks for a second confirmation)
+- Gating: the Service Worker stamps `testMode: true` onto browser-tool messages after checking the tab URL, and the Side Panel auto-approves `onConfirmationRequest` for the same URL, so the content-script relaxations and the skipped confirmation follow one allowlist decision
+- Relaxed in test mode: sensitive/password fields (visible and fillable), attribute and inline-style allowlists, protected mutation/insert anchors, and the inserted-HTML tag allowlist
+- Still blocked in test mode: `<script>` / `<iframe>` / `<object>` / `<template>` / SVG-MathML insertion, `on*` handlers, `srcdoc`, `javascript:` URLs and unsafe CSS values — the model never gets arbitrary script execution; file-write permission prompts still require a real user gesture
+
 ## Side panel UI and chat interaction
 
 - Main UI: `apps/chrome-extension/src/sidepanel/App.tsx`

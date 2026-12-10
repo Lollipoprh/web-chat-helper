@@ -16,6 +16,7 @@ Use this table when a product term does not match the name used in code.
 | Connection test | `testConnection`, `ConnectionTestResult` | `packages/llm-client/src/connection-test.ts` |
 | Round limit | `AgentLimits`, `DEFAULT_AGENT_LIMITS` | `packages/agent-core/src/loop.ts` |
 | Skip confirmation | `UNSAFE_SKIP_CONFIRM_KEY`, `loadSkipConfirm` | `apps/chrome-extension/src/shared/storage.ts` |
+| Test mode / 测试模式 | `TestModeConfig`, `TEST_MODE_KEY`, `isTestModeActiveForUrl`, `isHostAllowed` | `apps/chrome-extension/src/shared/storage.ts`, `apps/chrome-extension/src/shared/test-mode.ts`, `apps/chrome-extension/src/options/TestModePanel.tsx` |
 | Checkpoint / interrupted task recovery | `AgentCheckpoint`, `checkpoint-storage.ts` | `apps/chrome-extension/src/shared/checkpoint-storage.ts` |
 | Page snapshot | `PageSnapshot`, `snapshot` | `packages/browser-tools/src/types.ts`, `packages/browser-tools/src/tools.ts` |
 | Element targeting | `ElementSummary`, `find_elements` | `packages/browser-tools/src/tools.ts` |

@@ -170,6 +170,7 @@ const zh = {
   'sidepanel.nonStreaming': '非流式输出',
   'sidepanel.stop': '停止',
   'sidepanel.send': '发送',
+  'sidepanel.testModeAuto': '测试模式已开启：当前页面的操作将自动执行，不再逐次确认。',
 
   'options.navProviders': '供应商',
   'options.navProvidersDesc': '模型接口与密钥',
@@ -186,6 +187,30 @@ const zh = {
   'options.navGeneralDesc': '界面语言',
   'options.navChangelog': '版本日志',
   'options.navChangelogDesc': '版本更新记录',
+  'options.navTestMode': '测试模式',
+  'options.navTestModeDesc': '白名单域名内放开安全限制',
+  'options.testModeTitle': '测试模式',
+  'options.testModeDesc':
+    '仅在白名单域名内放宽安全限制并自动执行操作。请只在你自己控制的测试站点上开启。',
+  'testMode.warning':
+    '测试模式会允许模型填写密码、修改任意属性与样式、删除页面元素，并不再逐次确认。请仅在你信任的测试域名使用。',
+  'testMode.enableLabel': '启用测试模式',
+  'testMode.enableHint': '只对白名单内的页面生效；不在白名单内的页面仍使用常规防护。',
+  'testMode.allowlistLabel': '域名白名单',
+  'testMode.allowlistPlaceholder': '例如 example.com、*.example.com 或 localhost:8080',
+  'testMode.allowlistHint':
+    '只填写域名，不要带协议与路径；*.example.com 同时匹配子域与主域。',
+  'testMode.allowlistEmpty': '白名单为空，测试模式暂不对任何页面生效。',
+  'testMode.addDomain': '添加',
+  'testMode.removeDomain': '移除',
+  'testMode.invalidPattern':
+    '域名格式不正确，请只填写主机名，例如 example.com 或 *.example.com',
+  'testMode.enableConfirmTitle': '确认开启测试模式',
+  'testMode.enableConfirmBody':
+    '开启后，白名单页面内的操作将自动执行：包括填写密码、修改任意属性与样式、删除元素等，且不再逐次确认。确定继续？',
+  'testMode.enableConfirmOk': '开启测试模式',
+  'testMode.activeSummary': '当前已放行：{hosts}',
+  'testMode.inactiveSummary': '当前未开启，所有页面保持常规防护。',
   'options.providersTitle': '供应商',
   'options.providersDesc':
     '配置 OpenAI 兼容的模型供应商。所有配置只保存在本机浏览器中，不会上传。',
@@ -614,6 +639,8 @@ const en: Record<MessageKey, string> = {
   'sidepanel.nonStreaming': 'Non-streaming',
   'sidepanel.stop': 'Stop',
   'sidepanel.send': 'Send',
+  'sidepanel.testModeAuto':
+    'Test mode is on: actions on this page run automatically without confirmation.',
 
   'options.navProviders': 'Providers',
   'options.navProvidersDesc': 'Model endpoints and keys',
@@ -630,6 +657,31 @@ const en: Record<MessageKey, string> = {
   'options.navGeneralDesc': 'Interface language',
   'options.navChangelog': 'Version log',
   'options.navChangelogDesc': 'Release notes',
+  'options.navTestMode': 'Test mode',
+  'options.navTestModeDesc': 'Relax safeguards on allowlisted sites',
+  'options.testModeTitle': 'Test mode',
+  'options.testModeDesc':
+    'Relaxes safeguards and auto-runs actions only on allowlisted domains. Enable it only for test sites you control.',
+  'testMode.warning':
+    'Test mode lets the model fill passwords, rewrite any attribute or style, remove page elements, and run actions without per-step confirmation. Use it only on trusted test domains.',
+  'testMode.enableLabel': 'Enable test mode',
+  'testMode.enableHint':
+    'Applies only to pages on the allowlist; other pages keep the normal safeguards.',
+  'testMode.allowlistLabel': 'Domain allowlist',
+  'testMode.allowlistPlaceholder': 'e.g. example.com, *.example.com or localhost:8080',
+  'testMode.allowlistHint':
+    'Enter a hostname only, without scheme or path. *.example.com matches the base domain and all subdomains.',
+  'testMode.allowlistEmpty': 'The allowlist is empty, so test mode applies to no pages right now.',
+  'testMode.addDomain': 'Add',
+  'testMode.removeDomain': 'Remove',
+  'testMode.invalidPattern':
+    'Invalid domain. Enter a hostname such as example.com or *.example.com',
+  'testMode.enableConfirmTitle': 'Enable test mode?',
+  'testMode.enableConfirmBody':
+    'Actions on allowlisted pages will run automatically, including filling passwords, rewriting attributes and styles, and removing elements, with no per-step confirmation. Continue?',
+  'testMode.enableConfirmOk': 'Enable test mode',
+  'testMode.activeSummary': 'Currently relaxed: {hosts}',
+  'testMode.inactiveSummary': 'Test mode is off; every page keeps the normal safeguards.',
   'options.providersTitle': 'Providers',
   'options.providersDesc':
     'Configure OpenAI-compatible model providers. Everything stays in this browser and is never uploaded.',

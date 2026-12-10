@@ -4,9 +4,9 @@
 
 | Module | Files | Lines | Workspace dependencies |
 | --- | ---: | ---: | --- |
-| apps/chrome-extension | 93 | 26497 | `agent-core`, `browser-tools`, `llm-client` |
+| apps/chrome-extension | 95 | 27101 | `agent-core`, `browser-tools`, `llm-client` |
 | packages/agent-core | 6 | 1159 | `llm-client` |
-| packages/browser-tools | 3 | 1059 | `agent-core` |
+| packages/browser-tools | 3 | 1063 | `agent-core` |
 | packages/llm-client | 8 | 1428 | - |
 | packages/office-parser | 10 | 1994 | - |
 | packages/office-writer | 10 | 1576 | - |
@@ -20,11 +20,11 @@
 
 | Path | Lines |
 | --- | ---: |
-| apps/chrome-extension/src/sidepanel/App.tsx | 4201 |
-| apps/chrome-extension/src/content/index.ts | 2085 |
-| apps/chrome-extension/src/options/App.tsx | 1284 |
-| apps/chrome-extension/src/background/index.ts | 1095 |
-| apps/chrome-extension/src/shared/i18n.ts | 964 |
+| apps/chrome-extension/src/sidepanel/App.tsx | 4226 |
+| apps/chrome-extension/src/content/index.ts | 2171 |
+| apps/chrome-extension/src/options/App.tsx | 1300 |
+| apps/chrome-extension/src/background/index.ts | 1099 |
+| apps/chrome-extension/src/shared/i18n.ts | 1016 |
 | apps/chrome-extension/src/sidepanel/office-write-tools.ts | 925 |
 | apps/chrome-extension/src/sidepanel/file-tools.ts | 839 |
 | apps/chrome-extension/src/options/ProviderForm.tsx | 784 |

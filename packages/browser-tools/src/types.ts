@@ -100,6 +100,8 @@ export interface PageSnapshot {
   elements: ElementSummary[]
   elementCount: number
   elementsTruncated: boolean
+  /** 测试模式是否对当前页面生效（敏感字段已放开、副作用自动执行） */
+  testMode?: boolean
   scroll: {
     y: number
     height: number
@@ -110,6 +112,8 @@ export interface PageSnapshot {
 export interface FindElementsResult {
   matches: ElementSummary[]
   total: number
+  /** 零匹配时的原因提示，例如密码框被敏感规则过滤或元素不可见 */
+  hint?: string
 }
 
 export interface ClickResult {
