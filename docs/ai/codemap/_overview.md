@@ -4,7 +4,7 @@
 
 | Module | Files | Lines | Workspace dependencies |
 | --- | ---: | ---: | --- |
-| apps/chrome-extension | 95 | 27207 | `agent-core`, `browser-tools`, `llm-client` |
+| apps/chrome-extension | 95 | 27229 | `agent-core`, `browser-tools`, `llm-client` |
 | packages/agent-core | 6 | 1159 | `llm-client` |
 | packages/browser-tools | 3 | 1063 | `agent-core` |
 | packages/llm-client | 8 | 1428 | - |
