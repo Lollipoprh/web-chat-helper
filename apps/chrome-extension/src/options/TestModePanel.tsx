@@ -43,6 +43,9 @@ export default function TestModePanel() {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [editingPattern, setEditingPattern] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [editError, setEditError] = useState<string | null>(null)
 
   useEffect(() => {
     void (async () => {
@@ -56,15 +59,17 @@ export default function TestModePanel() {
     })()
   }, [])
 
-  async function persist(next: TestModeConfig) {
+  async function persist(next: TestModeConfig): Promise<boolean> {
     setSaving(true)
     try {
       await saveTestMode(next)
       setConfig(next)
       setSavedAt(Date.now())
       setError(null)
+      return true
     } catch (err) {
       setError(t('options.saveFailed', { message: describeError(err) }))
+      return false
     } finally {
       setSaving(false)
     }
@@ -95,7 +100,43 @@ export default function TestModePanel() {
   }
 
   function handleRemove(pattern: string) {
+    if (editingPattern === pattern) cancelEdit()
     void persist({ ...config, allowlist: config.allowlist.filter((item) => item !== pattern) })
+  }
+
+  function startEdit(pattern: string) {
+    setEditingPattern(pattern)
+    setEditDraft(pattern)
+    setEditError(null)
+    setError(null)
+  }
+
+  function cancelEdit() {
+    setEditingPattern(null)
+    setEditDraft('')
+    setEditError(null)
+  }
+
+  async function commitEdit() {
+    if (editingPattern === null) return
+    const normalized = normalizeHostPattern(editDraft)
+    if (!normalized) {
+      setEditError(t('testMode.invalidPattern'))
+      return
+    }
+    if (normalized === editingPattern) {
+      cancelEdit()
+      return
+    }
+
+    // 原地替换并保持顺序；改成已有条目时顺带去重，避免白名单里出现重复项
+    const allowlist: string[] = []
+    for (const item of config.allowlist) {
+      const next = item === editingPattern ? normalized : item
+      if (!allowlist.includes(next)) allowlist.push(next)
+    }
+
+    if (await persist({ ...config, allowlist })) cancelEdit()
   }
 
   return (
@@ -230,15 +271,80 @@ export default function TestModePanel() {
                       borderRadius: radius.md,
                     }}
                   >
-                    <span style={{ fontSize: fontSize.sm, color: color.text }}>{pattern}</span>
-                    <Button
-                      size="xs"
-                      variant="text"
-                      onClick={() => handleRemove(pattern)}
-                      disabled={saving}
-                    >
-                      {t('testMode.removeDomain')}
-                    </Button>
+                    {editingPattern === pattern ? (
+                      <>
+                        <div
+                          style={{
+                            flex: 1,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px',
+                          }}
+                        >
+                          <Input
+                            value={editDraft}
+                            autoFocus
+                            aria-label={t('common.edit')}
+                            onChange={(e) => {
+                              setEditDraft(e.target.value)
+                              if (editError) setEditError(null)
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                void commitEdit()
+                              }
+                              if (e.key === 'Escape') cancelEdit()
+                            }}
+                          />
+                          {editError && (
+                            <span style={{ fontSize: fontSize.xs, color: color.danger }}>
+                              {editError}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: space.sm }}>
+                          <Button
+                            size="xs"
+                            variant="primary"
+                            onClick={() => void commitEdit()}
+                            disabled={saving}
+                          >
+                            {t('common.save')}
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="text"
+                            onClick={cancelEdit}
+                            disabled={saving}
+                          >
+                            {t('common.cancel')}
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span style={{ fontSize: fontSize.sm, color: color.text }}>{pattern}</span>
+                        <div style={{ display: 'flex', gap: space.sm }}>
+                          <Button
+                            size="xs"
+                            variant="text"
+                            onClick={() => startEdit(pattern)}
+                            disabled={saving || editingPattern !== null}
+                          >
+                            {t('common.edit')}
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="text"
+                            onClick={() => handleRemove(pattern)}
+                            disabled={saving}
+                          >
+                            {t('testMode.removeDomain')}
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
