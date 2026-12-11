@@ -69,7 +69,7 @@ export function createBrowserTools(transport: BrowserToolTransport): AgentTool[]
         return toResult(
           response,
           (data) =>
-            `页面「${data.title || '(无标题)'}」，正文 ${data.text.length} 字，可交互元素 ${data.elementCount} 个${data.elementsTruncated ? '（列表已截断）' : ''}`,
+            `页面「${data.title || '(无标题)'}」，正文 ${data.text.length} 字，可交互元素 ${data.elementCount} 个${data.elementsTruncated ? '（列表已截断）' : ''}${data.testMode ? '；测试模式生效中（密码等敏感字段已放开）' : ''}`,
         )
       },
     },
@@ -279,7 +279,7 @@ export function createBrowserTools(transport: BrowserToolTransport): AgentTool[]
     {
       name: 'fill_input',
       description:
-        'Type text into an input, textarea, select or contenteditable element by ref. Writes go through the browser editing pipeline first, then fall back to value setters for framework-controlled fields. Every write is verified by reading the field back: if the page rejects, reformats or reverts the input, the call fails with the reason instead of reporting success. Password and sensitive fields are refused. Set submit=true to submit the surrounding form, or press Enter when the element has no form. For custom rich-text editors, click_element first to focus them, then fill.',
+        'Type text into an input, textarea, select or contenteditable element by ref. Writes go through the browser editing pipeline first, then fall back to value setters for framework-controlled fields. Every write is verified by reading the field back: if the page rejects, reformats or reverts the input, the call fails with the reason instead of reporting success. Password and sensitive fields are refused unless the user enabled test mode for this site. Set submit=true to submit the surrounding form, or press Enter when the element has no form. For custom rich-text editors, click_element first to focus them, then fill.',
       parameters: {
         type: 'object',
         properties: {

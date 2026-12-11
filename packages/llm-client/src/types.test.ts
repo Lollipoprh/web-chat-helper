@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_CONTEXT_WINDOW,
+  DEFAULT_TEMPERATURE,
   createModelConfig,
   findModelConfig,
   normalizeModelConfigs,
@@ -30,6 +31,7 @@ describe('createModelConfig', () => {
       supportsVision: false,
       supportsImageGeneration: false,
       contextWindow: DEFAULT_CONTEXT_WINDOW,
+      temperature: DEFAULT_TEMPERATURE,
     })
   })
 

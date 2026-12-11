@@ -3,6 +3,8 @@ import {
   createModelConfig,
   listProviderModels,
   maskApiKey,
+  MAX_TEMPERATURE,
+  MIN_TEMPERATURE,
   normalizeModelConfigs,
   parseEndpoint,
   resolveDefaultModel,
@@ -128,6 +130,18 @@ export default function ProviderForm({ initial, onSubmit, onCancel }: ProviderFo
         (!Number.isInteger(item.contextWindow) || item.contextWindow <= 0),
     )
     if (badWindow) return t('providerForm.errContextWindow')
+    const badTemperature = models.some(
+      (item) =>
+        item.id.trim() !== '' &&
+        (!Number.isFinite(item.temperature) ||
+          item.temperature < MIN_TEMPERATURE ||
+          item.temperature > MAX_TEMPERATURE),
+    )
+    if (badTemperature)
+      return t('providerForm.errTemperature', {
+        min: MIN_TEMPERATURE,
+        max: MAX_TEMPERATURE,
+      })
     return null
   }
 
@@ -520,6 +534,33 @@ export default function ProviderForm({ initial, onSubmit, onCancel }: ProviderFo
                             onChange={(event) =>
                               updateModelAt(index, {
                                 contextWindow:
+                                  event.target.value === ''
+                                    ? Number.NaN
+                                    : Number(event.target.value),
+                              })
+                            }
+                          />
+                        </Field>
+                        <Field
+                          label={t('providerForm.temperatureLabel')}
+                          hint={t('providerForm.temperatureHint', {
+                            min: MIN_TEMPERATURE,
+                            max: MAX_TEMPERATURE,
+                          })}
+                        >
+                          <Input
+                            type="number"
+                            min={MIN_TEMPERATURE}
+                            max={MAX_TEMPERATURE}
+                            step={0.1}
+                            value={
+                              Number.isFinite(model.temperature)
+                                ? String(model.temperature)
+                                : ''
+                            }
+                            onChange={(event) =>
+                              updateModelAt(index, {
+                                temperature:
                                   event.target.value === ''
                                     ? Number.NaN
                                     : Number(event.target.value),

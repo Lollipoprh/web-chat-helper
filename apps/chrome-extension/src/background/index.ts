@@ -19,6 +19,7 @@ import { BROWSER_ACTION_MESSAGE_TYPES, MESSAGE_TYPES } from '../shared/index'
 import { originPatternFromUrl } from '../shared/permissions'
 import { startRegionOverlay } from './region-overlay'
 import { type CapturedResourceType } from '../shared/network-types'
+import { isTestModeActiveForUrl } from '../shared/storage'
 import { sniffImageMime } from '../shared/image-magic'
 import { installNetworkCapture, type CaptureQuery } from './network-capture'
 import { executeHttpRequest } from './http-executor'
@@ -406,9 +407,12 @@ async function handleAction(
 
   let response: unknown
   try {
+    // 测试模式按「当前页面地址」实时判定：导航或切换标签页后立即失效，
+    // Content Script 不读配置，只消费这一条消息附带的标志。
+    const testMode = await isTestModeActiveForUrl(url)
     response = await chrome.tabs.sendMessage(targetTabId, {
       type: BROWSER_ACTION_MESSAGE_TYPES[action],
-      payload: { args },
+      payload: { args, testMode },
     })
   } catch (error) {
     return fail('execution_failed', `页面脚本没有响应：${describeError(error)}`)

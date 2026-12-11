@@ -37,6 +37,7 @@ import {
   type LogStats,
 } from '../shared/step-log-storage'
 import ProviderForm from './ProviderForm'
+import TestModePanel from './TestModePanel'
 import { CHANGELOG_ENTRIES, type ChangelogEntry } from './changelog'
 import { contentStyle, shellStyle, sidebarHeaderStyle, sidebarStyle } from './styles'
 import { LANG_PREF_VALUES, type LangPref } from '../shared/i18n'
@@ -64,7 +65,14 @@ import {
   type SelectGroup,
 } from '../ui'
 
-type MenuKey = 'providers' | 'multimodal' | 'limits' | 'logs' | 'general' | 'changelog'
+type MenuKey =
+  | 'providers'
+  | 'multimodal'
+  | 'limits'
+  | 'testmode'
+  | 'logs'
+  | 'general'
+  | 'changelog'
 
 interface MenuItem {
   key: MenuKey
@@ -102,6 +110,12 @@ export default function App() {
         desc: t('options.navMultimodalDesc'),
       },
       { key: 'limits', icon: 'sliders', label: t('options.navLimits'), desc: t('options.navLimitsDesc') },
+      {
+        key: 'testmode',
+        icon: 'alert',
+        label: t('options.navTestMode'),
+        desc: t('options.navTestModeDesc'),
+      },
       { key: 'logs', icon: 'list', label: t('options.navLogs'), desc: t('options.navLogsDesc') },
       {
         key: 'general',
@@ -449,6 +463,8 @@ export default function App() {
             onReset={handleResetLimits}
           />
         )}
+
+        {activeMenu === 'testmode' && <TestModePanel />}
 
         {activeMenu === 'logs' && (
           <LogsPanel

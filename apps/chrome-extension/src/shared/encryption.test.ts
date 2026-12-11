@@ -144,6 +144,7 @@ describe('encryptInList / decryptInList', () => {
         supportsVision: false,
         supportsImageGeneration: false,
         contextWindow: 8192,
+        temperature: 0.7,
       },
     ],
     defaultModel: 'gpt-4',

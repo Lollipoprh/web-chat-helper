@@ -26,6 +26,8 @@ export interface ProviderModelConfig {
   supportsImageGeneration: boolean
   /** 上下文窗口（tokens），用于侧边栏用量进度 */
   contextWindow: number
+  /** 采样温度，范围 0~2；越大越随机，越小越确定。未设置时不随请求发送，由服务端取默认值 */
+  temperature: number
 }
 
 export interface ProviderConfig {
@@ -48,6 +50,13 @@ export interface ProviderConfig {
 /** 上下文窗口默认值：用户未填写时的兜底 */
 export const DEFAULT_CONTEXT_WINDOW = 1_000_000
 
+/** 采样温度默认值：平衡确定性与创造力，OpenAI 兼容服务的常见默认值 */
+export const DEFAULT_TEMPERATURE = 0.7
+
+/** 温度合法范围（含端点），超出范围的值在归一化时回落到默认值 */
+export const MIN_TEMPERATURE = 0
+export const MAX_TEMPERATURE = 2
+
 /** 创建新供应商时的初始值，id 与时间戳由调用方补齐 */
 export type ProviderDraft = Omit<ProviderConfig, 'id' | 'createdAt' | 'updatedAt'>
 
@@ -67,6 +76,7 @@ export function createModelConfig(
     supportsVision: false,
     supportsImageGeneration: false,
     contextWindow: DEFAULT_CONTEXT_WINDOW,
+    temperature: DEFAULT_TEMPERATURE,
     ...overrides,
   }
 }
@@ -129,6 +139,15 @@ function readModelOverrides(entry: unknown): Partial<Omit<ProviderModelConfig, '
   const window = entry.contextWindow
   if (typeof window === 'number' && Number.isFinite(window) && window > 0) {
     out.contextWindow = Math.floor(window)
+  }
+  const temperature = entry.temperature
+  if (
+    typeof temperature === 'number' &&
+    Number.isFinite(temperature) &&
+    temperature >= MIN_TEMPERATURE &&
+    temperature <= MAX_TEMPERATURE
+  ) {
+    out.temperature = temperature
   }
   return out
 }

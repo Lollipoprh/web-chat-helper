@@ -36,6 +36,8 @@ export interface AgentChatConfig {
   supportsToolCalls: boolean
   /** 主模型能否看图；true 时工具返回的 imageParts 会作为 user 消息注入 */
   supportsVision?: boolean
+  /** 采样温度；未提供时不随请求发送，由服务端取默认值 */
+  temperature?: number
 }
 
 export interface AgentLimits {
@@ -128,6 +130,7 @@ export async function runAgentLoop(options: AgentRunOptions): Promise<AgentRunRe
       toolChoice: 'auto',
       signal: options.signal,
       timeoutMs: limits.requestTimeoutMs,
+      temperature: options.chat.temperature,
     }
 
     let result: ChatResult

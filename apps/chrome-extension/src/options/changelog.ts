@@ -23,6 +23,28 @@ export interface ChangelogEntry {
 /** 新版本在前 */
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    version: '1.0.6',
+    date: '2026-12-10',
+    sections: {
+      zh: [
+        {
+          items: [
+            '供应商模型配置中现在可以设置模型温度。',
+            '新增「测试模式」：开启后可对白名单内的域名放宽安全限制，可以执行敏感操作。',
+          ],
+        },
+      ],
+      en: [
+        {
+          items: [
+            'Model temperature can now be configured in provider settings.',
+            'New “test mode”: enabling it relaxes safeguards on allowlisted domains so sensitive operations can run.',
+          ],
+        },
+      ],
+    },
+  },
+  {
     version: '1.0.5',
     date: '2026-12-03',
     sections: {

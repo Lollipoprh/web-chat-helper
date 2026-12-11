@@ -72,6 +72,8 @@ export interface ChatRequest {
   signal?: AbortSignal
   /** 整体超时，默认 120 秒 */
   timeoutMs?: number
+  /** 采样温度；未提供时不随请求发送，由服务端取默认值 */
+  temperature?: number
 }
 
 export interface ChatResult {
@@ -287,6 +289,13 @@ function buildRequestBody(request: ChatRequest, stream: boolean): Record<string,
   if (request.tools && request.tools.length > 0) {
     body.tools = request.tools
     body.tool_choice = request.toolChoice ?? 'auto'
+  }
+
+  if (
+    typeof request.temperature === 'number' &&
+    Number.isFinite(request.temperature)
+  ) {
+    body.temperature = request.temperature
   }
 
   return body

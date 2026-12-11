@@ -122,6 +122,7 @@ export function createRecognizeImageTool(target: MultimodalTarget): AgentTool {
           messages: [{ role: 'user', content }],
           signal: context.signal,
           timeoutMs: 110_000,
+          temperature: model.temperature,
         })
 
         const text = result.content.trim()

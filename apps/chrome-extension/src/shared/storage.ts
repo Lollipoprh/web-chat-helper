@@ -13,6 +13,7 @@ import {
 } from 'llm-client'
 import { decryptInList, encryptInList } from './encryption'
 import { NETWORK_CAPTURE_ENABLED_KEY } from './network-types'
+import { isHostAllowed, normalizeHostPattern } from './test-mode'
 
 export const PROVIDERS_STORAGE_KEY = 'providers'
 export const DEFAULT_PROVIDER_STORAGE_KEY = 'defaultProviderId'
@@ -30,6 +31,11 @@ export const MULTIMODAL_PROVIDERS_KEY = 'multimodalProviders'
  */
 export const UNSAFE_SKIP_CONFIRM_KEY = 'unsafeSkipConfirm'
 export const AGENT_LIMITS_KEY = 'agentLimits'
+/**
+ * 测试模式：开启后只对白名单域名内的页面放宽内容安全限制，
+ * 并自动放行副作用确认（文件写权限仍需要用户手势）。
+ */
+export const TEST_MODE_KEY = 'testMode'
 /**
  * 输入区「自动识别媒体」勾选的媒体类型。
  * 勾选表示允许主模型在任务需要时主动读取该类型；未勾选不取消工具，
@@ -291,6 +297,62 @@ export async function loadHistoryAutoExpand(): Promise<boolean> {
 /** 写入任务记录面板自动常驻开关 */
 export async function saveHistoryAutoExpand(auto: boolean): Promise<void> {
   await chrome.storage.local.set({ [HISTORY_AUTO_EXPAND_KEY]: auto })
+}
+
+// ---------- 测试模式 ----------
+
+/** 测试模式配置：总开关 + 生效域名白名单 */
+export interface TestModeConfig {
+  enabled: boolean
+  /** 规范化后的域名模式，例如 example.com、*.example.com、localhost:8080 */
+  allowlist: string[]
+}
+
+export const DEFAULT_TEST_MODE_CONFIG: TestModeConfig = { enabled: false, allowlist: [] }
+
+/** 读取测试模式配置；非法条目会被丢弃，默认关闭且白名单为空 */
+export async function loadTestMode(): Promise<TestModeConfig> {
+  const stored = await chrome.storage.local.get(TEST_MODE_KEY)
+  const raw = stored[TEST_MODE_KEY]
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_TEST_MODE_CONFIG, allowlist: [] }
+
+  const record = raw as Record<string, unknown>
+  return {
+    enabled: record.enabled === true,
+    allowlist: normalizeHostAllowlist(record.allowlist),
+  }
+}
+
+/** 写入测试模式配置；保存前统一规范化并去重 */
+export async function saveTestMode(config: TestModeConfig): Promise<void> {
+  await chrome.storage.local.set({
+    [TEST_MODE_KEY]: {
+      enabled: config.enabled === true,
+      allowlist: normalizeHostAllowlist(config.allowlist),
+    },
+  })
+}
+
+/**
+ * 当前页面地址是否处于测试模式生效范围。
+ * 背景脚本与 Side Panel 共用这一判断，保证「内容放宽」和「自动放行确认」口径一致。
+ */
+export async function isTestModeActiveForUrl(url: string | undefined): Promise<boolean> {
+  if (!url) return false
+  const config = await loadTestMode()
+  if (!config.enabled) return false
+  return isHostAllowed(url, config.allowlist)
+}
+
+function normalizeHostAllowlist(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const allowlist: string[] = []
+  for (const item of raw) {
+    if (typeof item !== 'string') continue
+    const normalized = normalizeHostPattern(item)
+    if (normalized && !allowlist.includes(normalized)) allowlist.push(normalized)
+  }
+  return allowlist
 }
 
 function normalizeMediaRecognitionKinds(raw: readonly unknown[]): MediaRecognitionKind[] {
